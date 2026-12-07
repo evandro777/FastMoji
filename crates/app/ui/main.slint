@@ -216,7 +216,7 @@ export component Main inherits Window {
 
             Rectangle {
                 height: 1px;
-                background: Palette.border;
+                background: Family.hairline;
             }
 
             list := ListView {
@@ -262,7 +262,7 @@ export component Main inherits Window {
 
             Rectangle {
                 height: 1px;
-                background: Palette.border;
+                background: Family.hairline;
             }
 
             // Preview
@@ -297,7 +297,7 @@ export component Main inherits Window {
             background: Palette.background;
             border-radius: Family.radius;
             border-width: 1px;
-            border-color: Palette.border;
+            border-color: Family.hairline;
             TouchArea { }
             prefs-layout := VerticalLayout {
                 padding: 16px;
@@ -329,7 +329,7 @@ export component Main inherits Window {
                         border-radius: 12px;
                         background: c;
                         border-width: root.tone == i ? 2px : 1px;
-                        border-color: root.tone == i ? Palette.accent-background : Palette.border;
+                        border-color: root.tone == i ? Palette.accent-background : Family.hairline;
                         TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.set-tone(i); }
@@ -397,7 +397,7 @@ export component Main inherits Window {
             background: Palette.background;
             border-radius: Family.radius;
             border-width: 1px;
-            border-color: Palette.border;
+            border-color: Family.hairline;
             TouchArea { }
             about-layout := VerticalLayout {
                 padding: 16px;

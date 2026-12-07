@@ -122,7 +122,7 @@ python3 dev/lat.py y "*" <pid> 12   # open latency + RSS
 
 ## Flatpak
 
-`flatpak/build.sh --devel` builds and installs `io.github.evandro777.FastMoji.Devel` (use `--devel` so an installed release is not replaced). Needs `flatpak-builder` and `org.freedesktop.Sdk//25.08` + `org.freedesktop.Sdk.Extension.rust-stable//25.08`. Crates are vendored by the script (offline build). Sandbox permissions are only the Wayland/X11 sockets and IPC. **The manifest has been validated but not yet built or run**: still to verify are the hotkey, paste, focus and socket sharing inside the sandbox.
+`flatpak/build.sh --devel` builds and installs `io.github.evandro777.FastMoji.Devel` (use `--devel` so an installed release is not replaced). Needs `flatpak-builder` and `org.freedesktop.Sdk//26.08` + `org.freedesktop.Sdk.Extension.rust-stable//26.08`. Crates are vendored by the script (offline build). Sandbox permissions are only the Wayland/X11 sockets and IPC. **The manifest has been validated but not yet built or run**: still to verify are the hotkey, paste, focus and socket sharing inside the sandbox.
 
 ## Conventions
 
