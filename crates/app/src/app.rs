@@ -392,7 +392,7 @@ struct App {
     x11_clipboard: Option<x11::ClipboardOwner>,
     /// Shared X connection for focus queries and paste.
     xconn: Option<x11::Session>,
-    /// Fallback for non-X11 sessions.
+    /// Fallback if the X11 clipboard owner could not start.
     clipboard: RefCell<Option<arboard::Clipboard>>,
     paste_pending: StdCell<bool>,
     /// True once the selection was pasted into the previous window.
@@ -486,7 +486,7 @@ impl App {
                 .position(|s| *s == st.settings.emoji_size)
                 .unwrap_or(2) as i32,
         );
-        ui.set_auto_paste(st.settings.auto_paste);
+        ui.set_auto_paste(self.x11 && st.settings.auto_paste);
         ui.set_language_choice(language_choices().position(|c| c == st.settings.language).unwrap_or(0) as i32);
         ui.set_theme_choice(theme_index(&st.settings.theme));
         ui.set_version(env!("CARGO_PKG_VERSION").into());
@@ -732,8 +732,18 @@ impl App {
             st.settings.save();
             st.settings.auto_paste
         };
+        if !self.x11 {
+            self.ui().invoke_copy_text(ch.into());
+            // Slint's Wayland clipboard worker needs the window's focus to claim the selection.
+            self.paste_timer.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(100),
+                tick(App::hide),
+            );
+            return;
+        }
         let copied = self.copy(ch);
-        let will_paste = paste && self.x11 && copied;
+        let will_paste = paste && copied;
         // Must be set before hide(): a non-resident FastMoji may only exit after the paste is sent.
         self.paste_pending.set(will_paste);
         self.hide();
@@ -1214,11 +1224,7 @@ pub fn run(show: bool, command: &str) {
         } else {
             None
         },
-        clipboard: RefCell::new(if x11_session {
-            None
-        } else {
-            arboard::Clipboard::new().ok()
-        }),
+        clipboard: RefCell::new(None),
         paste_pending: StdCell::new(false),
         pasted: StdCell::new(false),
         reads_before_paste: StdCell::new(0),

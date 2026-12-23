@@ -61,7 +61,7 @@ System deps: `libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev
 - **Lazy rows.** `RowsModel` builds each `Line` on demand so only visible rows are decoded. All rows have the same height (titles included). Layout is rebuilt on width/size/search changes; `State::rebuild` is cheap.
 - **Never hold a `State` borrow while calling `model.notify.reset()`** or anything that makes Slint re-read the model; drop the `RefCell` borrow first.
 - **Resident window, show/hide.** The process stays alive; `open()` shows, `hide()` hides. Window size and recents persist in `settings.toml`.
-- **Own X11 clipboard** (`x11::ClipboardOwner`), not `arboard`, because we must know when another app takes the clipboard and when the text was read. `arboard` is only the fallback on non-X11 sessions.
+- **Own X11 clipboard** (`x11::ClipboardOwner`), because we must know when another app takes the clipboard and when the text was read. `arboard` is the fallback if that owner cannot start. Wayland uses Slint's clipboard on the focused window.
 - **`keep_resident` setting** (default true; Preferences switch). When false: no global hotkey, `--background` exits immediately, and the process quits after hiding, except: after a *paste* it waits until the target app has read the clipboard (+ short grace, max 2 s), and in *copy-only* cases it waits for the user's own paste (a read more than 1 s after copying; earlier reads are clipboard managers), a clipboard replacement, or 5 min. Locked on for non-X11 sessions.
 - **Single instance** socket: `$XDG_RUNTIME_DIR/fastmoji.sock`, or `$XDG_RUNTIME_DIR/app/$FLATPAK_ID/fastmoji.sock` inside Flatpak (each `flatpak run` is a separate sandbox and only that dir is shared).
 - Keep dependencies few and light. No tokio/async runtime; threads only for the X11 hotkey, the clipboard server and the socket listener, and they hand work to the UI thread with `slint::invoke_from_event_loop` (`post()` in `app.rs`).
@@ -90,7 +90,7 @@ System deps: `libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev
 ## Platform status
 
 - **X11 (Cinnamon 6.6):** complete. Hotkey, clipboard, auto-paste, focus, residency option.
-- **Cinnamon Wayland:** the portal service only has `Background`; no GlobalShortcuts/RemoteDesktop/Clipboard portals. So: copy to clipboard only, and the user binds `fastmoji --toggle` to a key. `arboard` is built with `wayland-data-control` (without it the Linux backend is X11-only, i.e. XWayland); it falls back to X11 if the compositor lacks the protocol. **Untested on a real Wayland session.** Still to probe on a real Wayland session: which protocols Muffin exposes (virtual keyboard, data-control) to see whether paste/clipboard can be improved.
+- **Cinnamon Wayland:** the live Muffin session exposed `wl_data_device_manager`, but neither data-control nor virtual keyboard, and the portal exposed no GlobalShortcuts, RemoteDesktop or Clipboard interfaces. Use Slint's native clipboard (the focused window supplies the input serial), with a short delay before hiding so its clipboard worker can claim the selection. Bind `fastmoji --toggle` to a desktop shortcut and paste manually. Verified in a nested Muffin Wayland session: select 😀, paste into a native GTK entry, reopen the resident picker, select 👩‍💻, and paste again. The Flatpak still needs testing on the live desktop.
 - **GNOME/KDE:** out of scope for now.
 
 ## Testing
@@ -140,4 +140,4 @@ python3 dev/lat.py y "*" <pid> 12   # open latency + RSS
 
 ## Open items
 
-Flatpak build verification; autostart (Background portal); About dialog; Wayland probe; first real run of the Flatpak CI workflow (untested until pushed); the owner's hand-written Flathub submission.
+Flatpak build verification (including clipboard on Wayland); autostart (Background portal); About dialog; first real run of the Flatpak CI workflow (untested until pushed); the owner's hand-written Flathub submission.

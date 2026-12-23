@@ -39,7 +39,7 @@ Page: <https://evandro777.github.io/FastMoji/>
 
 ## Status
 
-Early pilot. Works on **X11** (tested on Cinnamon): global shortcut, clipboard and automatic paste. On **Wayland** it shows the picker and copies to the clipboard; there is no global shortcut or automatic paste yet (bind a key to `fastmoji --toggle`).
+Early pilot. Works on **X11** (tested on Cinnamon): global shortcut, clipboard and automatic paste. On **Wayland** the picker uses the native clipboard of its focused window. Bind a key to `fastmoji --toggle` to open it, then paste manually. Automatic paste requires compositor support for input injection, which Cinnamon Wayland does not currently expose to applications.
 
 ## Keyboard shortcut
 

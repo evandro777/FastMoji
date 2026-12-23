@@ -98,6 +98,15 @@ export component Main inherits Window {
         search-box.focus();
     }
 
+    public function copy-text(value: string) {
+        clipboard-text.text = value;
+        clipboard-text.select-all();
+        clipboard-text.copy();
+    }
+
+    // Use the clipboard of the focused Wayland window, including its input serial.
+    clipboard-text := TextInput { visible: false; }
+
     FocusScope {
         capture-key-pressed(e) => {
             if root.recording-shortcut {
@@ -349,6 +358,7 @@ export component Main inherits Window {
                     label: @tr("Automatic paste");
                     Switch {
                         checked: root.auto-paste;
+                        enabled: !root.resident-locked;
                         toggled => { root.set-auto-paste(self.checked); }
                     }
                 }
