@@ -39,7 +39,7 @@ Page: <https://evandro777.github.io/FastMoji/>
 
 ## Status
 
-Early pilot. Works on **X11** (tested on Cinnamon): global shortcut, clipboard and automatic paste. On **Wayland** the picker uses the native clipboard of its focused window. Bind a key to `fastmoji --toggle` to open it, then paste manually. Automatic paste requires compositor support for input injection, which Cinnamon Wayland does not currently expose to applications.
+Early pilot. Works on **X11** (tested on Cinnamon): global shortcut, clipboard and automatic paste. On **Wayland** the picker uses the native clipboard of its focused window. Bind a key to `fastmoji --toggle` to open it. Automatic paste is available when the desktop's RemoteDesktop portal supports keyboard access (GNOME, KDE Plasma and newer COSMIC versions). The first selection requests keyboard permission and is copied for manual paste; subsequent selections use the granted session until FastMoji exits or permission is revoked. Enable Automatic paste in Preferences to request permission again. Wayland automatic paste sends Ctrl+V after the picker hides, so use manual paste in applications that require a different shortcut. Cinnamon Wayland currently lacks the portal and supports manual paste.
 
 ## Keyboard shortcut
 

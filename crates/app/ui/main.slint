@@ -55,6 +55,7 @@ export component Main inherits Window {
             : root.theme-choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
     in property <bool> auto-paste;
+    in property <bool> auto-paste-available: true;
     in property <bool> keep-resident;
     in property <bool> resident-locked;
     in property <string> shortcut-label;
@@ -102,6 +103,15 @@ export component Main inherits Window {
         clipboard-text.text = value;
         clipboard-text.select-all();
         clipboard-text.copy();
+    }
+
+    public function confirm-copy() -> bool {
+        let expected = clipboard-text.text;
+        clipboard-text.text = "";
+        clipboard-text.paste();
+        let confirmed = clipboard-text.text == expected;
+        clipboard-text.text = "";
+        return confirmed;
     }
 
     // Use the clipboard of the focused Wayland window, including its input serial.
@@ -358,7 +368,7 @@ export component Main inherits Window {
                     label: @tr("Automatic paste");
                     Switch {
                         checked: root.auto-paste;
-                        enabled: !root.resident-locked;
+                        enabled: root.auto-paste-available;
                         toggled => { root.set-auto-paste(self.checked); }
                     }
                 }

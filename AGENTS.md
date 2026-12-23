@@ -26,6 +26,7 @@ crates/app/src/main.rs   args (--toggle, --background), forwards to a running in
 crates/app/src/app.rs    State, RowsModel (lazy rows), App (interaction, window lifecycle, paste, exit logic)
 crates/app/src/glyphs.rs emoji -> slint::Image (rustybuzz + ttf-parser + png; font in crates/app/assets)
 crates/app/src/x11.rs    hotkey (XGrabKey), paste (XTEST), focus (EWMH), ClipboardOwner
+crates/app/src/portal.rs Wayland paste (RemoteDesktop portal, keyboard-only permission and virtual key events)
 crates/app/src/instance.rs single instance over a Unix socket (`send` early in main, `claim` once the window exists). A verbatim copy of FastHello's, the same file in every Fast app: change it there, not here
 packaging/                .desktop, SVG icon, 256px PNG icon (the AppImage .DirIcon), metainfo (AppImage, Flatpak and CI validation)
 flatpak/                  manifest, build.sh, signing key
@@ -64,7 +65,7 @@ System deps: `libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev
 - **Own X11 clipboard** (`x11::ClipboardOwner`), because we must know when another app takes the clipboard and when the text was read. `arboard` is the fallback if that owner cannot start. Wayland uses Slint's clipboard on the focused window.
 - **`keep_resident` setting** (default true; Preferences switch). When false: no global hotkey, `--background` exits immediately, and the process quits after hiding, except: after a *paste* it waits until the target app has read the clipboard (+ short grace, max 2 s), and in *copy-only* cases it waits for the user's own paste (a read more than 1 s after copying; earlier reads are clipboard managers), a clipboard replacement, or 5 min. Locked on for non-X11 sessions.
 - **Single instance** socket: `$XDG_RUNTIME_DIR/fastmoji.sock`, or `$XDG_RUNTIME_DIR/app/$FLATPAK_ID/fastmoji.sock` inside Flatpak (each `flatpak run` is a separate sandbox and only that dir is shared).
-- Keep dependencies few and light. No tokio/async runtime; threads only for the X11 hotkey, the clipboard server and the socket listener, and they hand work to the UI thread with `slint::invoke_from_event_loop` (`post()` in `app.rs`).
+- Keep dependencies few and light. No Tokio runtime; the RemoteDesktop portal uses ashpd with its async-io backend and Slint's event loop (`spawn_local`). The X11 hotkey, clipboard server and socket listener threads hand work to the UI thread with `slint::invoke_from_event_loop` (`post()` in `app.rs`).
 
 ## Translations
 
@@ -91,6 +92,7 @@ System deps: `libfontconfig-dev libxkbcommon-dev libxkbcommon-x11-dev libx11-dev
 
 - **X11 (Cinnamon 6.6):** complete. Hotkey, clipboard, auto-paste, focus, residency option.
 - **Cinnamon Wayland:** the live Muffin session exposed `wl_data_device_manager`, but neither data-control nor virtual keyboard, and the portal exposed no GlobalShortcuts, RemoteDesktop or Clipboard interfaces. Use Slint's native clipboard (the focused window supplies the input serial), with a short delay before hiding so its clipboard worker can claim the selection. Bind `fastmoji --toggle` to a desktop shortcut and paste manually. Verified in a nested Muffin Wayland session: select 😀, paste into a native GTK entry, reopen the resident picker, select 👩‍💻, and paste again. The Flatpak still needs testing on the live desktop.
+- **Wayland automatic paste:** probe `RemoteDesktop.AvailableDeviceTypes` for keyboard access at startup. Request only keyboard permission when the first selection is copied or the preference is enabled. Keep the session in memory; denial or closure disables injection until the user explicitly enables the preference again. Confirm Slint's clipboard before hiding and use a short delay for focus restoration. The portal does not expose the previous window identity or terminal type, so this path uses Ctrl+V and cancels pending input when the picker reopens. No extra Flatpak permissions are needed for the portal. Verified consent, denial and session revocation against an isolated mock RemoteDesktop service with a native GTK receiver on nested Muffin. Test a real portal implementation once available.
 - **GNOME/KDE:** out of scope for now.
 
 ## Testing

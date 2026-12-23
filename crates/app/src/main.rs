@@ -1,6 +1,7 @@
 mod app;
 mod glyphs;
 mod instance;
+mod portal;
 mod x11;
 
 // The UI-independent modules live in `fastmoji-core`; re-imported here so `crate::emojis` etc. keep working.

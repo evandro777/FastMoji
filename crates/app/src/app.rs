@@ -19,7 +19,7 @@ use slint::{
 use crate::{
     Category, Cell, Line, Main, Tr, emojis,
     glyphs::Glyphs,
-    instance,
+    instance, portal,
     settings::{self, Settings},
     x11,
 };
@@ -418,6 +418,8 @@ struct App {
     previous_window: StdCell<Option<u32>>,
     paste_attempts: StdCell<u32>,
     paste_timer: Timer,
+    portal: RefCell<portal::State>,
+    portal_generation: StdCell<u64>,
     x11: bool,
 }
 
@@ -486,7 +488,7 @@ impl App {
                 .position(|s| *s == st.settings.emoji_size)
                 .unwrap_or(2) as i32,
         );
-        ui.set_auto_paste(self.x11 && st.settings.auto_paste);
+        self.sync_auto_paste();
         ui.set_language_choice(language_choices().position(|c| c == st.settings.language).unwrap_or(0) as i32);
         ui.set_theme_choice(theme_index(&st.settings.theme));
         ui.set_version(env!("CARGO_PKG_VERSION").into());
@@ -738,7 +740,7 @@ impl App {
             self.paste_timer.start(
                 slint::TimerMode::SingleShot,
                 Duration::from_millis(100),
-                tick(App::hide),
+                tick(App::finish_wayland_selection),
             );
             return;
         }
@@ -749,6 +751,138 @@ impl App {
         self.hide();
         if will_paste {
             self.paste_when_ready();
+        }
+    }
+
+    fn sync_auto_paste(&self) {
+        let state = self.portal.borrow();
+        let available = self.x11
+            || matches!(
+                *state,
+                portal::State::Available(_) | portal::State::Ready(_) | portal::State::Denied(_)
+            );
+        let checked = self.st.borrow().settings.auto_paste
+            && (self.x11
+                || matches!(
+                    *state,
+                    portal::State::Available(_) | portal::State::Ready(_) | portal::State::Requesting
+                ));
+        let ui = self.ui();
+        ui.set_auto_paste_available(available);
+        ui.set_auto_paste(checked);
+    }
+
+    fn finish_wayland_selection(&self) {
+        let focused = self.focused.get() && self.ui().window().is_visible();
+        let paste = focused && self.st.borrow().settings.auto_paste;
+        let ready = matches!(*self.portal.borrow(), portal::State::Ready(_));
+        // Copy is asynchronous on Wayland; never inject Ctrl+V with an unconfirmed clipboard.
+        let confirmed = paste && ready && self.ui().invoke_confirm_copy();
+        self.hide();
+        if !paste {
+            return;
+        }
+        if ready {
+            if !confirmed {
+                eprintln!("Wayland paste skipped: clipboard could not be confirmed");
+                return;
+            }
+            // Wayland provides no previous-window identity; give the desktop time to restore focus.
+            self.paste_timer.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_millis(150),
+                tick(App::paste_wayland),
+            );
+        } else {
+            self.request_portal(false);
+        }
+    }
+
+    fn request_portal(&self, retry: bool) {
+        let remote = match &*self.portal.borrow() {
+            portal::State::Available(remote) => remote.clone(),
+            portal::State::Denied(remote) if retry => remote.clone(),
+            _ => return,
+        };
+        *self.portal.borrow_mut() = portal::State::Requesting;
+        self.sync_auto_paste();
+        let app = APP.with(|app| app.borrow().as_ref().unwrap().clone());
+        slint::spawn_local(async move {
+            match portal::Keyboard::authorize(remote.clone()).await {
+                Ok(Some(keyboard)) => {
+                    let keyboard = Rc::new(keyboard);
+                    *app.portal.borrow_mut() = portal::State::Ready(keyboard.clone());
+                    app.sync_auto_paste();
+                    if keyboard.wait_closed().await {
+                        app.portal_failed(&keyboard);
+                    }
+                }
+                result => {
+                    if let Err(e) = result {
+                        eprintln!("RemoteDesktop permission unavailable: {e}");
+                    }
+                    *app.portal.borrow_mut() = portal::State::Denied(remote);
+                    app.sync_auto_paste();
+                }
+            }
+        })
+        .expect("cannot start portal request");
+    }
+
+    fn portal_failed(&self, keyboard: &Rc<portal::Keyboard>) {
+        if matches!(&*self.portal.borrow(), portal::State::Ready(current) if Rc::ptr_eq(current, keyboard)) {
+            *self.portal.borrow_mut() = portal::State::Denied(keyboard.portal.clone());
+            self.sync_auto_paste();
+        }
+    }
+
+    fn paste_wayland(&self) {
+        let portal::State::Ready(keyboard) = &*self.portal.borrow() else {
+            return;
+        };
+        let keyboard = keyboard.clone();
+        let generation = self.portal_generation.get();
+        let app = APP.with(|app| app.borrow().as_ref().unwrap().clone());
+        slint::spawn_local(async move {
+            let result = keyboard.paste(|| {
+                app.portal_generation.get() == generation
+                    && !app.ui().window().is_visible()
+                    && app.st.borrow().settings.auto_paste
+                    && matches!(&*app.portal.borrow(), portal::State::Ready(current) if Rc::ptr_eq(current, &keyboard))
+            }).await;
+            if let Err(e) = result {
+                eprintln!("Wayland paste failed: {e}");
+                app.portal_failed(&keyboard);
+                keyboard.close().await;
+            }
+        })
+        .expect("cannot start portal paste");
+    }
+
+    fn set_auto_paste(&self, on: bool) {
+        {
+            let mut st = self.st.borrow_mut();
+            st.settings.auto_paste = on;
+            st.settings.save();
+        }
+        if !self.x11 {
+            if on {
+                self.request_portal(true);
+            } else {
+                self.portal_generation.set(self.portal_generation.get().wrapping_add(1));
+                let keyboard = match &*self.portal.borrow() {
+                    portal::State::Ready(keyboard) => Some(keyboard.clone()),
+                    _ => None,
+                };
+                if let Some(keyboard) = keyboard {
+                    *self.portal.borrow_mut() = portal::State::Available(keyboard.portal.clone());
+                    slint::spawn_local(async move {
+                        keyboard.close().await;
+                    })
+                    .expect("cannot close portal session");
+                }
+            }
+            self.sync_auto_paste();
         }
     }
 
@@ -987,6 +1121,10 @@ impl App {
         debug(|| format!("open time={time}"));
         // A paste still waiting for the previous window would hit whatever is active now.
         self.paste_timer.stop();
+        self.portal_generation.set(self.portal_generation.get().wrapping_add(1));
+        if !self.x11 && !self.ui().window().is_visible() {
+            self.focused.set(false);
+        }
         self.paste_pending.set(false);
         if self.x11 && !self.ui().window().is_visible() {
             self.previous_window.set(self.active_window());
@@ -1246,6 +1384,8 @@ pub fn run(show: bool, command: &str) {
         previous_window: StdCell::new(None),
         paste_attempts: StdCell::new(0),
         paste_timer: Timer::default(),
+        portal: RefCell::new(portal::State::Unavailable),
+        portal_generation: StdCell::new(0),
         x11: x11_session,
     });
     APP.with(|a| *a.borrow_mut() = Some(app.clone()));
@@ -1318,9 +1458,7 @@ pub fn run(show: bool, command: &str) {
         app.sync();
     });
     wire!(on_set_auto_paste, |app, on| {
-        let mut st = app.st.borrow_mut();
-        st.settings.auto_paste = on;
-        st.settings.save();
+        app.set_auto_paste(on);
     });
     wire!(on_set_keep_resident, |app, on| {
         {
@@ -1402,6 +1540,12 @@ pub fn run(show: bool, command: &str) {
         }
     } else {
         eprintln!("Not an X11 session: bind `fastmoji --toggle` to a key in your desktop's keyboard settings.");
+        let app = app.clone();
+        slint::spawn_local(async move {
+            *app.portal.borrow_mut() = portal::probe().await;
+            app.sync_auto_paste();
+        })
+        .expect("cannot check portal availability");
     }
 
     if show {
