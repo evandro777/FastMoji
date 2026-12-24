@@ -1317,6 +1317,18 @@ impl App {
     }
 }
 
+fn shortcut_command() -> Option<String> {
+    if let Ok(id) = std::env::var("FLATPAK_ID") {
+        return Some(format!("flatpak run {id} --toggle"));
+    }
+    let path = std::env::var("APPIMAGE").ok().or_else(|| {
+        std::env::current_exe()
+            .ok()
+            .map(|path| path.to_string_lossy().into_owned())
+    })?;
+    Some(format!("'{}' --toggle", path.replace('\'', "'\\''")))
+}
+
 pub fn run(show: bool, command: &str) {
     let ui = Main::new().expect("cannot create the window");
     let glyphs = Rc::new(Glyphs::new());
@@ -1343,6 +1355,9 @@ pub fn run(show: bool, command: &str) {
         notify: Default::default(),
     });
     let x11_session = x11::is_x11_session();
+    if !x11_session && let Some(command) = shortcut_command() {
+        ui.set_shortcut_command(command.into());
+    }
     let app = Rc::new(App {
         ui: ui.as_weak(),
         st,

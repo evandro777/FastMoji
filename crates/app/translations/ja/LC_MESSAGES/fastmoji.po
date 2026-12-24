@@ -72,6 +72,14 @@ msgid "Shortcut"
 msgstr "ショートカット"
 
 msgctxt "Main"
+msgid "Copy command"
+msgstr "コマンドをコピー"
+
+msgctxt "Main"
+msgid "Set your shortcut in your desktop settings using this command."
+msgstr "このコマンドを使って、デスクトップの設定でショートカットを設定します。"
+
+msgctxt "Main"
 msgid "Always on in this session (the clipboard needs it)."
 msgstr "このセッションでは常に有効です（クリップボードに必要）。"
 

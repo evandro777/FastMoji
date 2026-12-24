@@ -60,6 +60,7 @@ export component Main inherits Window {
     in property <bool> resident-locked;
     in property <string> shortcut-label;
     in property <string> shortcut-error;
+    in property <string> shortcut-command;
     in-out property <bool> settings-open;
     in-out property <bool> about-open;
     in property <string> version;
@@ -380,7 +381,7 @@ export component Main inherits Window {
                         toggled => { root.set-keep-resident(self.checked); }
                     }
                 }
-                PrefRow {
+                if !root.resident-locked: PrefRow {
                     label: @tr("Shortcut");
                     Button {
                         width: Family.control-width;
@@ -396,6 +397,23 @@ export component Main inherits Window {
                     text: root.resident-locked ? @tr("Always on in this session (the clipboard needs it).")
                         : (root.keep-resident ? (root.shortcut-error != "" ? root.shortcut-error : @tr("Required for the {} shortcut. Opens instantly and uses a little memory.", root.shortcut-label))
                         : @tr("Warning: {} is disabled while this is off. Open FastMoji with your own shortcut that runs `fastmoji`.", root.shortcut-label));
+                }
+                if root.resident-locked && root.shortcut-command != "": VerticalLayout {
+                    spacing: Family.gap-s;
+                    PrefRow {
+                        label: @tr("Shortcut");
+                        Button {
+                            width: Family.control-width;
+                            text: @tr("Copy command");
+                            clicked => { root.copy-text(root.shortcut-command); }
+                        }
+                    }
+                    Text {
+                        text: @tr("Set your shortcut in your desktop settings using this command.");
+                        wrap: word-wrap;
+                        font-size: Family.caption;
+                        color: Family.muted;
+                    }
                 }
                 HorizontalLayout {
                     spacing: 8px;

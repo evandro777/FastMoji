@@ -72,6 +72,14 @@ msgid "Shortcut"
 msgstr "快捷键"
 
 msgctxt "Main"
+msgid "Copy command"
+msgstr "复制命令"
+
+msgctxt "Main"
+msgid "Set your shortcut in your desktop settings using this command."
+msgstr "在桌面设置中使用此命令设置快捷键。"
+
+msgctxt "Main"
 msgid "Always on in this session (the clipboard needs it)."
 msgstr "此会话中始终开启（剪贴板需要）。"
 

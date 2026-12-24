@@ -72,6 +72,14 @@ msgid "Shortcut"
 msgstr "Atajo"
 
 msgctxt "Main"
+msgid "Copy command"
+msgstr "Copiar comando"
+
+msgctxt "Main"
+msgid "Set your shortcut in your desktop settings using this command."
+msgstr "Usa este comando para configurar el atajo en los ajustes del sistema."
+
+msgctxt "Main"
 msgid "Always on in this session (the clipboard needs it)."
 msgstr "Siempre activo en esta sesión (el portapapeles lo necesita)."
 

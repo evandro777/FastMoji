@@ -43,7 +43,8 @@ Early pilot. Works on **X11** (tested on Cinnamon): global shortcut, clipboard a
 
 ## Keyboard shortcut
 
-- **Recommended: the in-app shortcut** (Preferences). It is instant because FastMoji stays in memory. On Cinnamon avoid combos with `Super`: while the menu opens on a bare `Super` tap, a quick `Super+key` never reaches FastMoji (only holding the keys works). Use `Ctrl+.` or the default `Ctrl+Alt+.`.
+- **X11: the in-app shortcut** (Preferences). It is instant because FastMoji stays in memory. On Cinnamon avoid combos with `Super`: while the menu opens on a bare `Super` tap, a quick `Super+key` never reaches FastMoji (only holding the keys works). Use `Ctrl+.` or the default `Ctrl+Alt+.`.
+- **Wayland:** In Preferences, click **Copy command** and paste it into a custom shortcut in your desktop's keyboard settings. The command targets the FastMoji build you are running.
 - **Desktop shortcut** running `flatpak run io.github.evandro777.FastMoji` (or `fastmoji --toggle` on Wayland): works everywhere, but `flatpak run` takes about 0.5 s, so the first keys you type land in the previous window.
 - **Fast desktop shortcut** (needs `socat`): it writes to the running instance's socket and starts the Flatpak only if nobody answers. Use `toggle` instead of `show` if the key should also close the picker.
 

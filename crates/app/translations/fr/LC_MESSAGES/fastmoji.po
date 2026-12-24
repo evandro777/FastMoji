@@ -72,6 +72,14 @@ msgid "Shortcut"
 msgstr "Raccourci"
 
 msgctxt "Main"
+msgid "Copy command"
+msgstr "Copier la commande"
+
+msgctxt "Main"
+msgid "Set your shortcut in your desktop settings using this command."
+msgstr "Utilisez cette commande pour configurer le raccourci dans les paramètres du système."
+
+msgctxt "Main"
 msgid "Always on in this session (the clipboard needs it)."
 msgstr "Toujours activé dans cette session (le presse-papiers en a besoin)."
 
