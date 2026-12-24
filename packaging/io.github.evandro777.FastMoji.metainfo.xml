@@ -32,8 +32,9 @@
             <li>Optional: exit when closed to use no memory in the background</li>
         </ul>
         <p>
-            On Wayland, global shortcuts and automatic paste are not available yet: bind a desktop shortcut to the
-            command "fastmoji --toggle". Emojis are still copied to the clipboard.
+            On Wayland, use Copy command in Preferences to set up a shortcut in your desktop's keyboard settings.
+            Selected emojis are copied to the clipboard. Automatic paste requires keyboard access through your
+            desktop's RemoteDesktop portal.
         </p>
     </description>
 
@@ -56,6 +57,17 @@
     <content_rating type="oars-1.1"/>
 
     <releases>
+        <release version="1.0.0" date="2026-12-24">
+            <description>
+                <p>First stable release of FastMoji.</p>
+                <ul>
+                    <li>Fixed clipboard copying on Wayland.</li>
+                    <li>Added Wayland automatic paste on desktops that grant keyboard access through the RemoteDesktop portal.</li>
+                    <li>Added a Copy command button in Preferences to help set up a Wayland desktop shortcut.</li>
+                    <li>Refreshed the picker and dialog controls, including a clearer Close button in About.</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.3.0" date="2026-11-19">
             <description>
                 <p>Slint 1.19: fixes small cpu usage on idle</p>

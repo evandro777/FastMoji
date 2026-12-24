@@ -2,18 +2,18 @@
 
 Releases are Git tags. CI builds the Flatpak bundle and attaches it to the GitHub release.
 
-1. Pick the version (`0.2.0`). Update **both**:
+1. Pick the version (`1.0.0` in this example). Update:
     - [Cargo.toml](./Cargo.toml) → `version`
-    - [io.github.evandro777.FastMoji.metainfo.xml](./packaging/io.github.evandro777.FastMoji.metainfo.xml) → add a `<release version="0.2.0" date="YYYY-MM-DD">` entry with notes (newest first)
+    - [Cargo.lock](./Cargo.lock) → refresh the workspace package versions with `cargo check`
+    - [io.github.evandro777.FastMoji.metainfo.xml](./packaging/io.github.evandro777.FastMoji.metainfo.xml) → add a `<release version="1.0.0" date="YYYY-MM-DD">` entry with notes (newest first)
 
-2. Run `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test && cargo audit`
-    - It will update `Cargo.lock` follows the new version (CI uses `--locked` and fails on a stale lock). Commit both.
+2. Run `cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && cargo audit`.
 3. Stage the files, commit and push, and Merge to `master` through a pull request, wait for CI.
 4. Tag and push (the tag must equal the version, or `appimage.yml` and `flatpak.yml` fail):
 
     ```bash
-    git tag v0.2.0 -m "FastMoji 0.2.0"    # signed add parameter: -s
-    git push origin v0.2.0
+    git tag v1.0.0 -m "FastMoji 1.0.0"    # add -s to sign
+    git push origin v1.0.0
     ```
 
 5. The `Flatpak` workflow checks that the tag equals the `Cargo.toml` version and that the metainfo has the `<release>` entry, builds the bundle, and publishes `*-x86_64.flatpak` on the release page.
